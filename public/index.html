@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PramVoice - Aplikasi Voice Over Pintar Bahasa Indonesia</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & Orbitron -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome untuk Icon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        tech: ['Orbitron', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            900: '#4c1d95',
+                        },
+                        darkbg: '#090a0f',
+                        darkcard: '#12141c',
+                        darkborder: '#1f2430'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090a0f;
+            color: #f1f5f9;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090a0f;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f2430;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #8b5cf6;
+        }
+        /* Glassmorphism subtle effects */
+        .glass-panel {
+            background: rgba(18, 20, 28, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        /* Pulse glow animation */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 15px rgba(139, 92, 246, 0.4); }
+            50% { box-shadow: 0 0 25px rgba(139, 92, 246, 0.8); }
+        }
+        .glow-active {
+            animation: pulse-glow 2s infinite;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased overflow-x-hidden min-h-screen flex flex-col">
+
+<!-- Header Navigasi -->
+<header class="glass-panel sticky top-0 z-50 px-4 py-3 md:px-8 flex justify-between items-center border-b border-darkborder">
+    <div class="flex items-center space-x-3">
+        <!-- Logo Aplikasi SVG Profesional -->
+        <div class="w-10 h-10 bg-gradient-to-tr from-violet-600 to-indigo-500 rounded-xl flex items-center justify-center text-white shadow-lg shadow-brand-500/20">
+            <svg class="w-6 h-6 animate-pulse" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C8.13 2 5 5.13 5 9v4c0 3.87 3.13 7 7 7s7-3.13 7-7V9c0-3.87-3.13-7-7-7zm5 11c0 2.76-2.24 5-5 5s-5-2.24-5-5V9c0-2.76 2.24-5 5-5s5 2.24 5 5v4z" fill="currentColor"/>
+                <path d="M12 14c1.66 0 3-1.34 3-3V7c0-1.66-1.34-3-3-3S9 5.34 9 7v4c0 1.66 1.34 3 3 3z" fill="currentColor"/>
+                <path d="M19 10v3c0 3.53-2.61 6.44-6 6.93V21h-2v-1.07c-3.39-.49-6-3.4-6-6.93v-3h2v3c0 2.76 2.24 5 5 5s5-2.24 5-5v-3h2z" fill="currentColor" opacity="0.8"/>
+            </svg>
+        </div>
+        <div>
+            <h1 class="text-xl font-extrabold tracking-wider bg-gradient-to-r from-white via-violet-200 to-indigo-400 bg-clip-text text-transparent font-tech">PRAMVOICE</h1>
+            <p class="text-[10px] text-violet-400 font-medium tracking-widest uppercase">Smart Indonesian Voice Over</p>
+        </div>
+    </div>
+
+    <!-- Right Controls / Proxy Detection status -->
+    <div class="flex items-center space-x-4">
+        <span id="apiBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700">
+            <span class="w-1.5 h-1.5 mr-1.5 rounded-full bg-slate-600 animate-pulse"></span>
+            Memeriksa Koneksi...
+        </span>
+        <button id="showSettings" class="text-slate-400 hover:text-white transition duration-200" title="API Settings">
+            <i class="fa-solid fa-gear text-lg"></i>
+        </button>
+    </div>
+</header>
+
+<!-- API Settings Modal -->
+<div id="settingsModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-panel w-full max-w-md rounded-2xl p-6 relative border border-brand-500/30">
+        <button id="closeSettings" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+            <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+        <h3 class="text-lg font-bold mb-4 flex items-center text-violet-400">
+            <i class="fa-solid fa-key mr-2"></i> Pengaturan Kunci API Lokal
+        </h3>
+        <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+            API Key ini hanya digunakan jika server proxy backend Anda dinonaktifkan (mode mandiri). Masukkan Google Gemini API Key Anda:
+        </p>
+        <div class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Gemini API Key</label>
+                <input type="password" id="apiKeyInput" placeholder="AIzaSy..." class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-darkborder focus:outline-none focus:ring-1 focus:ring-brand-500 text-sm text-white">
+            </div>
+            <button id="saveApiKey" class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 rounded-xl text-xs font-bold transition duration-200">
+                Simpan Konfigurasi
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Main Workspace -->
+<main class="flex-1 max-w-[1600px] w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- LEFT PANEL: Smart Tools & Script Editor -->
+    <section class="lg:col-span-6 flex flex-col space-y-4 h-full">
+        
+        <!-- Smart AI Tools Accordion Panel -->
+        <div class="glass-panel rounded-2xl p-4 flex flex-col space-y-3">
+            <span class="text-xs font-bold text-violet-400 uppercase tracking-widest flex items-center">
+                <i class="fa-solid fa-wand-magic-sparkles mr-2 animate-bounce"></i> Smart AI Toolbox
+            </span>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button id="toolWriter" class="py-2 px-3 rounded-xl bg-slate-900 border border-darkborder hover:border-brand-500 text-slate-300 hover:text-white transition text-xs flex flex-col items-center justify-center space-y-1">
+                    <i class="fa-solid fa-pen-nib text-brand-400"></i>
+                    <span class="font-semibold">AI Writer</span>
+                </button>
+                <button id="toolEnhance" class="py-2 px-3 rounded-xl bg-slate-900 border border-darkborder hover:border-brand-500 text-slate-300 hover:text-white transition text-xs flex flex-col items-center justify-center space-y-1">
+                    <i class="fa-solid fa-sparkles text-emerald-400"></i>
+                    <span class="font-semibold">Smart Enhance</span>
+                </button>
+                <button id="toolTranslator" class="py-2 px-3 rounded-xl bg-slate-900 border border-darkborder hover:border-brand-500 text-slate-300 hover:text-white transition text-xs flex flex-col items-center justify-center space-y-1">
+                    <i class="fa-solid fa-language text-sky-400"></i>
+                    <span class="font-semibold">Translator</span>
+                </button>
+                <button id="toolChunker" class="py-2 px-3 rounded-xl bg-slate-900 border border-darkborder hover:border-brand-500 text-slate-300 hover:text-white transition text-xs flex flex-col items-center justify-center space-y-1">
+                    <i class="fa-solid fa-scissors text-amber-400"></i>
+                    <span class="font-semibold">Auto-Chunking</span>
+                </button>
+            </div>
+
+            <!-- Contextual Tool Forms -->
+            <div id="toolFormContainer" class="hidden bg-slate-950 p-3 rounded-xl border border-darkborder text-xs space-y-3">
+                <div id="toolFormHeader" class="flex justify-between items-center pb-2 border-b border-darkborder">
+                    <span id="toolFormTitle" class="font-bold text-slate-200">AI Tool</span>
+                    <button id="closeToolForm" class="text-slate-500 hover:text-slate-300"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                
+                <!-- AI Writer Form -->
+                <div id="formWriter" class="space-y-2 hidden">
+                    <p class="text-[11px] text-slate-400">Buat naskah suara secara otomatis sesuai dengan topik yang Anda inginkan:</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="writerGenre" class="bg-slate-900 border border-darkborder rounded-lg p-2 text-white outline-none">
+                            <option value="Iklan Radio">Iklan / Promosi</option>
+                            <option value="Edukasi">Edukasi / Tutorial</option>
+                            <option value="Pengumuman Resmi">Pengumuman Resmi</option>
+                            <option value="Narasi Santai">Narasi / Vlog</option>
+                        </select>
+                        <input type="text" id="writerTopic" placeholder="Topik (misal: Diskon kopi susu)" class="bg-slate-900 border border-darkborder rounded-lg p-2 text-white outline-none">
+                    </div>
+                    <button id="btnRunWriter" class="w-full py-2 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-lg transition">Hasilkan Naskah AI</button>
+                </div>
+
+                <!-- Auto-Translator Form -->
+                <div id="formTranslator" class="space-y-2 hidden">
+                    <p class="text-[11px] text-slate-400">Masukkan teks bahasa asing (Inggris/lainnya) untuk diterjemahkan ke logat Voice Over Indonesia:</p>
+                    <textarea id="translatorInput" placeholder="Type or paste foreign language script here..." class="w-full bg-slate-900 border border-darkborder rounded-lg p-2 text-white outline-none h-20 resize-none"></textarea>
+                    <button id="btnRunTranslator" class="w-full py-2 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-lg transition">Terjemahkan Sekarang</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Editor Card -->
+        <div class="glass-panel rounded-2xl p-5 flex flex-col h-full min-h-[350px]">
+            <div class="flex items-center justify-between mb-3 border-b border-darkborder pb-3">
+                <span class="text-sm font-bold text-slate-200 flex items-center">
+                    <i class="fa-solid fa-file-invoice-paragraph mr-2 text-brand-400"></i> Naskah / Script
+                </span>
+                <span id="charCount" class="text-xs text-slate-400">0 / 2000 Karakter</span>
+            </div>
+
+            <!-- Editor Input -->
+            <textarea id="scriptInput" placeholder="Ketik atau tempel naskah Bahasa Indonesia Anda di sini..." class="w-full flex-1 bg-transparent border-0 focus:outline-none text-sm text-slate-100 placeholder-slate-500 leading-relaxed resize-none min-h-[200px]" maxlength="2000"></textarea>
+
+            <!-- Live Estimations -->
+            <div class="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-darkborder text-xs text-slate-400">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-clock text-violet-400"></i>
+                    <div>
+                        <p class="text-[10px] text-slate-500">Estimasi Durasi</p>
+                        <p id="durationEstimate" class="font-bold text-slate-300">~ 0 Detik</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-quote-right text-indigo-400"></i>
+                    <div>
+                        <p class="text-[10px] text-slate-500">Jumlah Kata</p>
+                        <p id="wordCount" class="font-bold text-slate-300">0 Kata</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- RIGHT PANEL: Voice Engine & Characters -->
+    <section class="lg:col-span-6 flex flex-col h-full">
+        <!-- Voice Profiles Card -->
+        <div class="glass-panel rounded-2xl p-5 flex flex-col h-full">
+            <div class="flex items-center justify-between pb-3 border-b border-darkborder mb-4">
+                <span class="text-sm font-bold text-slate-200 flex items-center">
+                    <i class="fa-solid fa-user-astronaut mr-2 text-brand-400"></i> Karakter Suara Indonesia
+                </span>
+                <!-- Gender Switch -->
+                <div class="flex bg-slate-900 p-1 rounded-lg border border-darkborder">
+                    <button id="tabMale" class="px-3.5 py-1.5 rounded-md text-xs font-bold transition duration-200 bg-brand-600 text-white">
+                        <i class="fa-solid fa-mars mr-1"></i> Pria
+                    </button>
+                    <button id="tabFemale" class="px-3.5 py-1.5 rounded-md text-xs font-bold transition duration-200 text-slate-400 hover:text-white">
+                        <i class="fa-solid fa-venus mr-1"></i> Wanita
+                    </button>
+                </div>
+            </div>
+
+            <!-- Male & Female Characters list selection (Highly Compact) -->
+            <div id="characterGrid" class="flex flex-col space-y-2 flex-1 justify-start">
+                <!-- Dynamically populated list items via JS -->
+            </div>
+
+            <!-- Voice Styles and Emotions -->
+            <div class="mt-6 pt-5 border-t border-darkborder">
+                <h4 class="text-xs font-bold text-slate-300 mb-3 flex items-center">
+                    <i class="fa-solid fa-face-smile mr-2 text-indigo-400"></i> Gaya & Emosi Pengucapan
+                </h4>
+                <div class="grid grid-cols-3 gap-3">
+                    <button data-emotion="Normal" class="emotion-btn py-2.5 px-4 rounded-xl border border-brand-500 bg-brand-500/10 text-white font-medium text-xs transition duration-200 flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-face-meh"></i> <span>Normal</span>
+                    </button>
+                    <button data-emotion="Semangat" class="emotion-btn py-2.5 px-4 rounded-xl border border-darkborder bg-slate-900/40 text-slate-400 hover:text-white hover:border-indigo-500 font-medium text-xs transition duration-200 flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-fire"></i> <span>Semangat</span>
+                    </button>
+                    <button data-emotion="Sedih" class="emotion-btn py-2.5 px-4 rounded-xl border border-darkborder bg-slate-900/40 text-slate-400 hover:text-white hover:border-indigo-500 font-medium text-xs transition duration-200 flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-cloud-showers-heavy"></i> <span>Sedih</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Smart Ambient BGM Section (Pure Web Audio Synthesis) -->
+            <div class="mt-6 pt-5 border-t border-darkborder">
+                <div class="flex items-center justify-between mb-3">
+                    <h4 class="text-xs font-bold text-slate-300 flex items-center">
+                        <i class="fa-solid fa-music mr-2 text-emerald-400"></i> Smart Ambient BGM (Musik Latar)
+                    </h4>
+                    <span class="text-[10px] text-slate-500">Pure WebAudio Synth (Zero Delay)</span>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                    <button data-bgm="none" class="bgm-btn py-2 px-1.5 rounded-lg border border-brand-500 bg-brand-500/10 text-white font-semibold text-[10px] text-center transition duration-200">
+                        Tanpa BGM
+                    </button>
+                    <button data-bgm="ambient" class="bgm-btn py-2 px-1.5 rounded-lg border border-darkborder bg-slate-900/40 text-slate-400 hover:text-white font-semibold text-[10px] text-center transition duration-200">
+                        Cinematic Pad
+                    </button>
+                    <button data-bgm="tech" class="bgm-btn py-2 px-1.5 rounded-lg border border-darkborder bg-slate-900/40 text-slate-400 hover:text-white font-semibold text-[10px] text-center transition duration-200">
+                        Future Tech
+                    </button>
+                    <button data-bgm="piano" class="bgm-btn py-2 px-1.5 rounded-lg border border-darkborder bg-slate-900/40 text-slate-400 hover:text-white font-semibold text-[10px] text-center transition duration-200">
+                        Soft Piano
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- BOTTOM PLAYER & CONTROLLER BAR -->
+<footer class="glass-panel sticky bottom-0 z-40 p-4 border-t border-darkborder grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+    <!-- Voice Synth Controls -->
+    <div class="md:col-span-3 flex flex-col space-y-1.5">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>Kecepatan Bicara</span>
+            <span id="rateLabel" class="font-bold text-brand-400">1.0x</span>
+        </div>
+        <input id="speechRate" type="range" min="0.7" max="1.5" step="0.1" value="1.0" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-brand-500">
+    </div>
+
+    <!-- Live Real-Time Visualizer Waveform Canvas -->
+    <div class="md:col-span-5 flex flex-col justify-center items-center">
+        <div class="w-full bg-slate-950/80 rounded-xl px-4 py-2 border border-darkborder flex items-center justify-between relative overflow-hidden h-[54px]">
+            <!-- Subtle Canvas Waveform Visualizer -->
+            <canvas id="waveVisualizer" class="absolute inset-0 w-full h-full opacity-60"></canvas>
+            
+            <div id="statusIndicator" class="relative z-10 flex items-center space-x-2 text-xs text-slate-400">
+                <span class="w-2 h-2 rounded-full bg-slate-600 animate-pulse" id="statusPulse"></span>
+                <span id="statusText">Memeriksa Koneksi Server...</span>
+            </div>
+            
+            <!-- Native Audio Tag -->
+            <audio id="audioPlayer" class="hidden"></audio>
+
+            <!-- Duration Tracker -->
+            <div class="relative z-10 text-[11px] font-tech text-slate-400" id="audioTimeTracker">00:00 / 00:00</div>
+        </div>
+    </div>
+
+    <!-- Action Action CTA Buttons -->
+    <div class="md:col-span-4 flex items-center space-x-3 justify-end">
+        <button id="btnSynthesize" class="flex-1 md:flex-none py-3 px-6 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 rounded-xl font-bold text-xs text-white shadow-lg shadow-brand-500/20 hover:shadow-brand-500/35 transition duration-200 flex items-center justify-center space-x-2">
+            <i class="fa-solid fa-microphone-lines text-sm animate-pulse"></i>
+            <span>PROSES SUARA</span>
+        </button>
+
+        <button id="btnPlayPreview" disabled class="py-3 px-4 bg-slate-900 border border-darkborder text-slate-400 hover:text-white hover:border-brand-500 disabled:opacity-40 disabled:hover:border-darkborder disabled:hover:text-slate-400 rounded-xl font-bold text-xs transition duration-200 flex items-center justify-center space-x-1.5" title="Mainkan Preview">
+            <i class="fa-solid fa-play"></i>
+        </button>
+
+        <button id="btnDownload" disabled class="py-3 px-4 bg-slate-900 border border-darkborder text-slate-400 hover:text-white hover:border-brand-500 disabled:opacity-40 disabled:hover:border-darkborder disabled:hover:text-slate-400 rounded-xl font-bold text-xs transition duration-200 flex items-center justify-center space-x-1.5" title="Unduh File Suara">
+            <i class="fa-solid fa-download"></i>
+        </button>
+    </div>
+</footer>
+
+<script>
+    // Memuat API Key lokal jika sebelumnya telah disimpan di browser
+    let API_KEY = localStorage.getItem('PRAMVOICE_LOCAL_KEY') || ""; 
+    let currentGender = 'male';
+    let selectedCharacter = 'Pram';
+    let selectedEmotion = 'Normal';
+    let selectedBGM = 'none';
+    let generatedAudioBlob = null;
+    let generatedAudioUrl = null;
+
+    // Web Audio Node / Synth Engine Contexts
+    let audioContext = null;
+    let audioSourceNode = null;
+    let bgmSynthNode = null;
+    let visualizerAnalyser = null;
+    let visualizerAnimationId = null;
+
+    // Penentuan alamat server proxy backend secara dinamis
+    const BACKEND_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
+        ? 'http://localhost:5000' 
+        : window.location.origin;
+
+    let backendActive = false;
+
+    // Kumpulan Suara Berkualitas Tinggi Berbahasa Indonesia dari Gemini API
+    const characters = {
+        male: [
+            { id: "Saif", name: "Saif", age: "Suara Anak Laki-laki", geminiVoice: "Vindemiatrix", desc: "Suara anak-anak yang sangat lembut, tenang, sopan, dan hangat.", avatarColor: "from-amber-400 to-orange-500", icon: "fa-child" },
+            { id: "Abid", name: "Abid", age: "Suara Pria Remaja", geminiVoice: "Enceladus", desc: "Suara muda dengan intonasi rileks, santai, dan berkarakter lembut.", avatarColor: "from-sky-400 to-blue-600", icon: "fa-user" },
+            { id: "Pram", name: "Pram", age: "Suara Pria Macho", geminiVoice: "Achird", desc: "Suara bariton macho bersahabat, mendalam, hangat & berwibawa.", avatarColor: "from-violet-500 to-indigo-700", icon: "fa-user-tie" }
+        ],
+        female: [
+            { id: "Aisyah", name: "Aisyah", age: "Suara Anak Perempuan", geminiVoice: "Autonoe", desc: "Suara anak-anak ceria, ramah & polos.", avatarColor: "from-rose-400 to-pink-500", icon: "fa-child-dress" },
+            { id: "Alya", name: "Alya", age: "Suara Wanita Remaja", geminiVoice: "Laomedeia", desc: "Suara enerjik, hangat, cocok untuk konten lifestyle.", avatarColor: "from-teal-400 to-emerald-500", icon: "fa-user-astronaut" },
+            { id: "Fitri", name: "Fitri", age: "Suara Wanita Dewasa", geminiVoice: "Sulafat", desc: "Suara ramah penyiar berita, merdu & profesional.", avatarColor: "from-fuchsia-400 to-purple-600", icon: "fa-user-nurse" }
+        ]
+    };
+
+    // DOM Elements Mapping
+    const scriptInput = document.getElementById('scriptInput');
+    const charCount = document.getElementById('charCount');
+    const wordCount = document.getElementById('wordCount');
+    const durationEstimate = document.getElementById('durationEstimate');
+    const tabMale = document.getElementById('tabMale');
+    const tabFemale = document.getElementById('tabFemale');
+    const characterGrid = document.getElementById('characterGrid');
+    const statusIndicator = document.getElementById('statusIndicator');
+    const statusPulse = document.getElementById('statusPulse');
+    const statusText = document.getElementById('statusText');
+    const audioPlayer = document.getElementById('audioPlayer');
+    const btnSynthesize = document.getElementById('btnSynthesize');
+    const btnPlayPreview = document.getElementById('btnPlayPreview');
+    const btnDownload = document.getElementById('btnDownload');
+    const audioTimeTracker = document.getElementById('audioTimeTracker');
+    const waveVisualizer = document.getElementById('waveVisualizer');
+    const speechRate = document.getElementById('speechRate');
+    const rateLabel = document.getElementById('rateLabel');
+
+    // Settings Modal
+    const showSettings = document.getElementById('showSettings');
+    const closeSettings = document.getElementById('closeSettings');
+    const settingsModal = document.getElementById('settingsModal');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const saveApiKey = document.getElementById('saveApiKey');
+
+    // Smart AI Elements
+    const toolFormContainer = document.getElementById('toolFormContainer');
+    const toolFormTitle = document.getElementById('toolFormTitle');
+    const closeToolForm = document.getElementById('closeToolForm');
+    const formWriter = document.getElementById('formWriter');
+    const formTranslator = document.getElementById('formTranslator');
+
+    window.onload = async function() {
+        if (API_KEY) {
+            apiKeyInput.value = API_KEY;
+        }
+        renderCharacters();
+        updateCharAndDuration();
+        initVisualizerCanvas();
+        await checkBackendStatus();
+    };
+
+    // Fungsi pengecekan status backend proxy secara live
+    async function checkBackendStatus() {
+        try {
+            const res = await fetch(`${BACKEND_URL}/`);
+            if (res.ok) {
+                backendActive = true;
+                showStatus('ready', 'Terhubung ke Server Proxy (Aman)');
+                document.getElementById('apiBadge').className = "inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+                document.getElementById('apiBadge').innerHTML = '<span class="w-1.5 h-1.5 mr-1.5 rounded-full bg-emerald-400 animate-ping"></span>Proxy Aktif';
+            } else {
+                throw new Error();
+            }
+        } catch(e) {
+            backendActive = false;
+            showStatus('ready', 'Mode Mandiri (Gunakan API Key)');
+            document.getElementById('apiBadge').className = "inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20";
+            document.getElementById('apiBadge').innerHTML = '<span class="w-1.5 h-1.5 mr-1.5 rounded-full bg-amber-400 animate-pulse"></span>Lokal (Butuh Key)';
+        }
+    }
+
+    // Real-time Text Monitoring
+    scriptInput.addEventListener('input', () => {
+        updateCharAndDuration();
+    });
+
+    function updateCharAndDuration() {
+        const text = scriptInput.value;
+        const totalChars = text.length;
+        charCount.innerText = `${totalChars} / 2000 Karakter`;
+
+        const cleanText = text.trim();
+        const words = cleanText === "" ? 0 : cleanText.split(/\s+/).length;
+        wordCount.innerText = `${words} Kata`;
+
+        // Estimasi waktu berdasarkan rata-rata bacaan VO (0.45 detik per kata)
+        const totalSec = Math.round(words * 0.45);
+        if (totalSec >= 60) {
+            const min = Math.floor(totalSec / 60);
+            const sec = totalSec % 60;
+            durationEstimate.innerText = `~ ${min} Menit ${sec} Detik`;
+        } else {
+            durationEstimate.innerText = `~ ${totalSec} Detik`;
+        }
+    }
+
+    // Gender selection switching tabs
+    tabMale.addEventListener('click', () => {
+        currentGender = 'male';
+        tabMale.className = "px-3.5 py-1.5 rounded-md text-xs font-bold transition duration-200 bg-brand-600 text-white";
+        tabFemale.className = "px-3.5 py-1.5 rounded-md text-xs font-bold transition duration-200 text-slate-400 hover:text-white";
+        renderCharacters();
+    });
+
+    tabFemale.addEventListener('click', () => {
+        currentGender = 'female';
+        tabFemale.className = "px-3.5 py-1.5 rounded-md text-xs font-bold transition duration-200 bg-brand-600 text-white";
+        tabMale.className = "px-3.5 py-1.5 rounded-md text-xs font-bold transition duration-200 text-slate-400 hover:text-white";
+        renderCharacters();
+    });
+
+    // Dynamic generation of Character Profile list (Compact List layout)
+    function renderCharacters() {
+        characterGrid.innerHTML = "";
+        const activeList = characters[currentGender];
+
+        activeList.forEach(char => {
+            const isSelected = selectedCharacter === char.id;
+            const card = document.createElement('div');
+            card.className = `p-2 px-3 rounded-lg border transition-all duration-200 cursor-pointer flex items-center justify-between ${isSelected ? 'border-brand-500 bg-brand-500/10' : 'border-darkborder bg-slate-900/30 hover:border-brand-500/40'}`;
+            card.title = char.desc; 
+            card.onclick = () => selectVoice(char.id);
+
+            card.innerHTML = `
+                <div class="flex items-center space-x-2.5 min-w-0">
+                    <div class="w-6 h-6 rounded bg-gradient-to-tr ${char.avatarColor} flex items-center justify-center text-white flex-shrink-0 text-[10px] shadow-sm">
+                        <i class="fa-solid ${char.icon}"></i>
+                    </div>
+                    <div class="flex items-center space-x-2 min-w-0">
+                        <span class="text-xs font-bold text-slate-200">${char.name}</span>
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-medium whitespace-nowrap">${char.age}</span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3 flex-shrink-0">
+                    <span class="text-[9px] text-slate-500 font-tech hidden sm:inline-block">${char.geminiVoice}</span>
+                    <div class="w-4 h-4 flex items-center justify-center">
+                        ${isSelected ? `<span class="text-brand-500 text-xs"><i class="fa-solid fa-circle-check"></i></span>` : `<span class="text-slate-700 text-xs"><i class="fa-regular fa-circle"></i></span>`}
+                    </div>
+                </div>
+            `;
+            characterGrid.appendChild(card);
+        });
+    }
+
+    function selectVoice(id) {
+        selectedCharacter = id;
+        renderCharacters();
+        showStatus('ready', `Karakter ${id} dipilih`);
+    }
+
+    document.querySelectorAll('.emotion-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            document.querySelectorAll('.emotion-btn').forEach(b => {
+                b.className = "emotion-btn py-2.5 px-4 rounded-xl border border-darkborder bg-slate-900/40 text-slate-400 hover:text-white hover:border-indigo-500 font-medium text-xs transition duration-200 flex items-center justify-center space-x-1.5";
+            });
+            const currentBtn = e.currentTarget;
+            currentBtn.className = "emotion-btn py-2.5 px-4 rounded-xl border border-brand-500 bg-brand-500/10 text-white font-medium text-xs transition duration-200 flex items-center justify-center space-x-1.5";
+            selectedEmotion = currentBtn.getAttribute('data-emotion');
+            showStatus('ready', `Gaya emosi diubah ke: ${selectedEmotion}`);
+        });
+    });
+
+    document.querySelectorAll('.bgm-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            document.querySelectorAll('.bgm-btn').forEach(b => {
+                b.className = "bgm-btn py-2 px-1.5 rounded-lg border border-darkborder bg-slate-900/40 text-slate-400 hover:text-white font-semibold text-[10px] text-center transition duration-200";
+            });
+            const currentBtn = e.currentTarget;
+            currentBtn.className = "bgm-btn py-2 px-1.5 rounded-lg border border-brand-500 bg-brand-500/10 text-white font-semibold text-[10px] text-center transition duration-200";
+            selectedBGM = currentBtn.getAttribute('data-bgm');
+            showStatus('ready', `BGM diatur ke: ${selectedBGM}`);
+            
+            if (audioContext && bgmSynthNode) {
+                stopBGMSynth();
+                startBGMSynth();
+            }
+        });
+    });
+
+    speechRate.addEventListener('input', () => {
+        rateLabel.innerText = `${speechRate.value}x`;
+        audioPlayer.playbackRate = parseFloat(speechRate.value);
+    });
+
+    // Settings Modal Toggles
+    showSettings.addEventListener('click', () => settingsModal.classList.remove('hidden'));
+    closeSettings.addEventListener('click', () => settingsModal.classList.add('hidden'));
+    saveApiKey.addEventListener('click', () => {
+        const inputKey = apiKeyInput.value.trim();
+        if (inputKey !== "") {
+            API_KEY = inputKey;
+            localStorage.setItem('PRAMVOICE_LOCAL_KEY', API_KEY);
+            showToast("API Key lokal disimpan!");
+        } else {
+            API_KEY = "";
+            localStorage.removeItem('PRAMVOICE_LOCAL_KEY');
+            showToast("API Key dihapus.");
+        }
+        settingsModal.classList.add('hidden');
+        checkBackendStatus();
+    });
+
+    // Smart AI Elements Control
+    const tools = {
+        writer: document.getElementById('toolWriter'),
+        enhance: document.getElementById('toolEnhance'),
+        translator: document.getElementById('toolTranslator'),
+        chunker: document.getElementById('toolChunker')
+    };
+
+    function resetToolForms() {
+        formWriter.classList.add('hidden');
+        formTranslator.classList.add('hidden');
+        toolFormContainer.classList.add('hidden');
+    }
+
+    closeToolForm.addEventListener('click', resetToolForms);
+
+    tools.writer.addEventListener('click', () => {
+        resetToolForms();
+        toolFormContainer.classList.remove('hidden');
+        formWriter.classList.remove('hidden');
+        toolFormTitle.innerText = "AI Script Writer";
+    });
+
+    tools.translator.addEventListener('click', () => {
+        resetToolForms();
+        toolFormContainer.classList.remove('hidden');
+        formTranslator.classList.remove('hidden');
+        toolFormTitle.innerText = "Auto-Translator Voice Over";
+    });
+
+    // Smart Enhance (AI)
+    tools.enhance.addEventListener('click', async () => {
+        const currentText = scriptInput.value.trim();
+        if (!currentText) {
+            showToast("Harap masukkan naskah terlebih dahulu untuk dipercantik.");
+            return;
+        }
+
+        showStatus('loading', 'AI sedang menganalisis & mempercantik naskah...');
+        try {
+            const payload = {
+                contents: [{
+                    parts: [{ text: `Tulis ulang naskah bahasa Indonesia ini agar terdengar sangat profesional saat dibacakan oleh pengisi suara (Voice Over). Berikan jeda pernapasan menggunakan tanda koma atau titik secara alami. Jangan berikan teks penjelasan, kembalikan hanya teks naskah hasil perbaikan saja: "${currentText}"` }]
+                }]
+            };
+
+            const response = await callGeminiTextAPI(payload);
+            const data = await response.json();
+            const enhancedText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (enhancedText) {
+                scriptInput.value = enhancedText.trim();
+                updateCharAndDuration();
+                showStatus('ready', 'Naskah berhasil ditingkatkan oleh AI!');
+                showToast("Smart Enhance Selesai!");
+            }
+        } catch (e) {
+            console.error(e);
+            showStatus('ready', 'Gagal meningkatkan naskah dengan AI.');
+            showToast(e.message);
+        }
+    });
+
+    // Auto-Chunking (Pemotong Paragraf Otomatis)
+    tools.chunker.addEventListener('click', () => {
+        const text = scriptInput.value.trim();
+        if (!text) {
+            showToast("Naskah kosong.");
+            return;
+        }
+        const paragraphs = text.split(/[.!?]\s+/);
+        if (paragraphs.length <= 1) {
+            showToast("Naskah terlalu pendek untuk dipotong.");
+            return;
+        }
+        const chunkedText = paragraphs.map(p => p.trim()).filter(Boolean).join(".\n\n[JEDA BERNAFAS]\n\n");
+        scriptInput.value = chunkedText;
+        updateCharAndDuration();
+        showToast("Naskah berhasil dipotong otomatis!");
+    });
+
+    // AI Writer Run Action
+    document.getElementById('btnRunWriter').addEventListener('click', async () => {
+        const genre = document.getElementById('writerGenre').value;
+        const topic = document.getElementById('writerTopic').value.trim() || "Promosi Kopi Kekinian";
+
+        showStatus('loading', 'AI sedang memikirkan naskah baru...');
+        try {
+            const payload = {
+                contents: [{
+                    parts: [{ text: `Tuliskan naskah voice over pendek berdurasi sekitar 15-30 detik bertema "${topic}" dalam bahasa Indonesia dengan gaya "${genre}". Tulis hanya naskah yang siap dibaca tanpa tanda kurung penjelas.` }]
+                }]
+            };
+
+            const response = await callGeminiTextAPI(payload);
+            const data = await response.json();
+            const writerText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (writerText) {
+                scriptInput.value = writerText.trim();
+                updateCharAndDuration();
+                resetToolForms();
+                showStatus('ready', 'Naskah berhasil dibuat!');
+            }
+        } catch (e) {
+            console.error(e);
+            showStatus('ready', 'Gagal membuat naskah.');
+            showToast(e.message);
+        }
+    });
+
+    // Auto Translator Run Action
+    document.getElementById('btnRunTranslator').addEventListener('click', async () => {
+        const text = document.getElementById('translatorInput').value.trim();
+        if (!text) {
+            showToast("Isi teks terjemahan kosong.");
+            return;
+        }
+
+        showStatus('loading', 'AI sedang menerjemahkan teks...');
+        try {
+            const payload = {
+                contents: [{
+                    parts: [{ text: `Terjemahkan kalimat asing berikut ke bahasa Indonesia yang alami untuk naskah Voice Over: "${text}"` }]
+                }]
+            };
+
+            const response = await callGeminiTextAPI(payload);
+            const data = await response.json();
+            const translatedResult = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (translatedResult) {
+                scriptInput.value = translatedResult.trim();
+                updateCharAndDuration();
+                resetToolForms();
+                showStatus('ready', 'Naskah berhasil diterjemahkan!');
+            }
+        } catch (e) {
+            console.error(e);
+            showStatus('ready', 'Terjemahan gagal.');
+            showToast(e.message);
+        }
+    });
+
+    // Fungsi Pembantu Panggilan API Teks Pintar (Proxy / Langsung)
+    async function callGeminiTextAPI(payload) {
+        if (backendActive) {
+            const url = `${BACKEND_URL}/api/generate`;
+            return await fetchWithRetry(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+        } else {
+            if (!API_KEY) {
+                throw new Error("Layanan lokal membutuhkan API Key. Silakan masukkan key di ikon gerigi.");
+            }
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`;
+            return await fetchWithRetry(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+        }
+    }
+
+    // Pembuatan Voice Over Utama
+    btnSynthesize.addEventListener('click', async () => {
+        const text = scriptInput.value.trim();
+        if (!text) {
+            showToast("Silakan masukkan naskah atau script terlebih dahulu.");
+            return;
+        }
+
+        showStatus('loading', 'Menghubungkan ke Gemini Smart TTS Engine...');
+        btnSynthesize.disabled = true;
+
+        const characterMeta = [...characters.male, ...characters.female].find(c => c.id === selectedCharacter);
+        const actualGeminiVoice = characterMeta ? characterMeta.geminiVoice : "Achird";
+
+        try {
+            const instruction = `Gaya bicara yang Anda gunakan: ${selectedEmotion}. Karakter Anda adalah ${characterMeta.name} yang digambarkan sebagai ${characterMeta.age}. Bacakan teks berikut dalam Bahasa Indonesia yang alami sesuai gaya tersebut:`;
+
+            const payload = {
+                contents: [{
+                    parts: [{ text: `${instruction} "${text}"` }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: actualGeminiVoice }
+                        }
+                    }
+                }
+            };
+
+            let response;
+            if (backendActive) {
+                const url = `${BACKEND_URL}/api/tts`;
+                response = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } else {
+                if (!API_KEY) {
+                    throw new Error("Membutuhkan API Key lokal atau aktifkan server proxy backend Anda.");
+                }
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${API_KEY}`;
+                response = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            }
+
+            const result = await response.json();
+            const part = result?.candidates?.[0]?.content?.parts?.[0];
+            const audioData = part?.inlineData?.data;
+            const mimeType = part?.inlineData?.mimeType;
+
+            if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                showStatus('loading', 'Memproses & Merakit File WAV...');
+                
+                const rawBuffer = base64ToArrayBuffer(audioData);
+                const sampleRate = parseInt(mimeType.match(/rate=(\d+)/)?.[1] || "24000", 10);
+                const pcm16 = new Int16Array(rawBuffer);
+                const wavBlob = pcmToWav(pcm16, sampleRate);
+
+                generatedAudioBlob = wavBlob;
+                if (generatedAudioUrl) {
+                    URL.revokeObjectURL(generatedAudioUrl);
+                }
+                generatedAudioUrl = URL.createObjectURL(wavBlob);
+                audioPlayer.src = generatedAudioUrl;
+                audioPlayer.load();
+
+                showStatus('ready', 'Proses suara sukses! Audio siap diputar.');
+                btnPlayPreview.disabled = false;
+                btnDownload.disabled = false;
+                showToast("Voice Over Berhasil Disintesis!");
+            } else {
+                throw new Error("Gagal menerima format audio yang valid.");
+            }
+        } catch (error) {
+            console.error(error);
+            showStatus('error', `Gagal: ${error.message}`);
+            showToast(error.message);
+        } finally {
+            btnSynthesize.disabled = false;
+        }
+    });
+
+    btnPlayPreview.addEventListener('click', () => {
+        if (!generatedAudioUrl) return;
+
+        if (audioPlayer.paused) {
+            initWebAudioAndBGM();
+            
+            audioPlayer.play();
+            startBGMSynth();
+            
+            btnPlayPreview.innerHTML = '<i class="fa-solid fa-pause"></i>';
+            showStatus('playing', 'Memutar audio hasil Voice Over + Smart BGM...');
+        } else {
+            audioPlayer.pause();
+            stopBGMSynth();
+            btnPlayPreview.innerHTML = '<i class="fa-solid fa-play"></i>';
+            showStatus('ready', 'Pemutaran dihentikan.');
+        }
+    });
+
+    audioPlayer.addEventListener('ended', () => {
+        stopBGMSynth();
+        btnPlayPreview.innerHTML = '<i class="fa-solid fa-play"></i>';
+        showStatus('ready', 'Selesai memutar.');
+    });
+
+    audioPlayer.addEventListener('timeupdate', () => {
+        const cur = formatTime(audioPlayer.currentTime);
+        const dur = formatTime(audioPlayer.duration || 0);
+        audioTimeTracker.innerText = `${cur} / ${dur}`;
+    });
+
+    btnDownload.addEventListener('click', () => {
+        if (!generatedAudioBlob) return;
+        const filename = `PramVoice_${selectedCharacter}_${selectedEmotion}_${Date.now()}.wav`;
+        
+        const a = document.createElement('a');
+        a.href = generatedAudioUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast("Suara berhasil diunduh!");
+    });
+
+    // Exponential Backoff API Fetcher
+    async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
+        try {
+            const res = await fetch(url, options);
+            if (!res.ok) throw new Error(`HTTP Error Status: ${res.status}`);
+            return res;
+        } catch (err) {
+            if (retries > 0) {
+                await new Promise(resolve => setTimeout(resolve, delay));
+                return fetchWithRetry(url, options, retries - 1, delay * 2);
+            }
+            throw err;
+        }
+    }
+
+    // Mengubah PCM 16 bit audio ke WAV container binary
+    function pcmToWav(pcm16, sampleRate) {
+        const buffer = new ArrayBuffer(44 + pcm16.length * 2);
+        const view = new DataView(buffer);
+
+        writeString(view, 0, 'RIFF');
+        view.setUint32(4, 36 + pcm16.length * 2, true);
+        writeString(view, 8, 'WAVE');
+        writeString(view, 12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeString(view, 36, 'data');
+        view.setUint32(40, pcm16.length * 2, true);
+
+        for (let i = 0; i < pcm16.length; i++) {
+            view.setInt16(44 + i * 2, pcm16[i], true);
+        }
+
+        return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    function writeString(view, offset, string) {
+        for (let i = 0; i < string.length; i++) {
+            view.setUint8(offset + i, string.charCodeAt(i));
+        }
+    }
+
+    function base64ToArrayBuffer(base64) {
+        const binaryString = atob(base64);
+        const len = binaryString.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+            bytes[i] = binaryString.charCodeAt(i);
+        }
+        return bytes.buffer;
+    }
+
+    function initWebAudioAndBGM() {
+        if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            audioSourceNode = audioContext.createMediaElementSource(audioPlayer);
+            visualizerAnalyser = audioContext.createAnalyser();
+            visualizerAnalyser.fftSize = 256;
+            
+            audioSourceNode.connect(visualizerAnalyser);
+            visualizerAnalyser.connect(audioContext.destination);
+
+            startVisualizerAnimation();
+        }
+        
+        if (audioContext.state === 'suspended') {
+            audioContext.resume();
+        }
+    }
+
+    function startBGMSynth() {
+        if (selectedBGM === 'none') return;
+        if (!audioContext) return;
+
+        const osc1 = audioContext.createOscillator();
+        const osc2 = audioContext.createOscillator();
+        const filter = audioContext.createBiquadFilter();
+        const gainNode = audioContext.createGain();
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(280, audioContext.currentTime);
+
+        if (selectedBGM === 'ambient') {
+            osc1.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(110, audioContext.currentTime); 
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(165, audioContext.currentTime); 
+            gainNode.gain.setValueAtTime(0.02, audioContext.currentTime);
+        } else if (selectedBGM === 'tech') {
+            osc1.type = 'triangle';
+            osc1.frequency.setValueAtTime(130, audioContext.currentTime); 
+            osc2.type = 'square';
+            osc2.frequency.setValueAtTime(196, audioContext.currentTime); 
+            gainNode.gain.setValueAtTime(0.015, audioContext.currentTime);
+            
+            const lfo = audioContext.createOscillator();
+            const lfoGain = audioContext.createGain();
+            lfo.frequency.value = 2; 
+            lfoGain.gain.value = 100;
+            lfo.connect(lfoGain);
+            lfoGain.connect(filter.frequency);
+            lfo.start();
+        } else if (selectedBGM === 'piano') {
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(220, audioContext.currentTime); 
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(261.6, audioContext.currentTime); 
+            gainNode.gain.setValueAtTime(0.025, audioContext.currentTime);
+        }
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+
+        osc1.start();
+        osc2.start();
+
+        bgmSynthNode = {
+            osc1,
+            osc2,
+            gainNode,
+            stop: () => {
+                try {
+                    osc1.stop();
+                    osc2.stop();
+                } catch(e) {}
+            }
+        };
+    }
+
+    function stopBGMSynth() {
+        if (bgmSynthNode) {
+            bgmSynthNode.stop();
+            bgmSynthNode = null;
+        }
+    }
+
+    function initVisualizerCanvas() {
+        const ctx = waveVisualizer.getContext('2d');
+        const w = waveVisualizer.width = waveVisualizer.offsetWidth;
+        const h = waveVisualizer.height = waveVisualizer.offsetHeight;
+        
+        ctx.fillStyle = '#090a0f';
+        ctx.fillRect(0, 0, w, h);
+        
+        ctx.strokeStyle = '#1f2430';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, h / 2);
+        ctx.lineTo(w, h / 2);
+        ctx.stroke();
+    }
+
+    function startVisualizerAnimation() {
+        const ctx = waveVisualizer.getContext('2d');
+        const bufferLength = visualizerAnalyser.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+
+        function draw() {
+            const w = waveVisualizer.width = waveVisualizer.offsetWidth;
+            const h = waveVisualizer.height = waveVisualizer.offsetHeight;
+            
+            visualizerAnimationId = requestAnimationFrame(draw);
+            visualizerAnalyser.getByteTimeDomainData(dataArray);
+
+            ctx.fillStyle = 'rgba(9, 10, 15, 0.4)';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.lineWidth = 2;
+            const grad = ctx.createLinearGradient(0, 0, w, 0);
+            grad.addColorStop(0, '#8b5cf6');
+            grad.addColorStop(0.5, '#6366f1');
+            grad.addColorStop(1, '#ec4899');
+            ctx.strokeStyle = grad;
+
+            ctx.beginPath();
+            const sliceWidth = w * 1.0 / bufferLength;
+            let x = 0;
+
+            for (let i = 0; i < bufferLength; i++) {
+                const v = dataArray[i] / 128.0;
+                const y = v * h / 2;
+
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+                x += sliceWidth;
+            }
+
+            ctx.lineTo(waveVisualizer.width, waveVisualizer.height / 2);
+            ctx.stroke();
+        }
+        
+        draw();
+    }
+
+    function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
+    }
+
+    function showToast(msg) {
+        const t = document.createElement('div');
+        t.className = "fixed bottom-24 right-6 glass-panel border border-brand-500/50 bg-slate-950 text-slate-100 text-xs px-4 py-3 rounded-xl shadow-lg z-50 flex items-center space-x-2";
+        t.innerHTML = `<i class="fa-solid fa-circle-info text-brand-500"></i> <span>${msg}</span>`;
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 3500);
+    }
+
+    function showStatus(type, msg) {
+        statusText.innerText = msg;
+        if (type === 'loading') {
+            statusPulse.className = "w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping";
+        } else if (type === 'playing') {
+            statusPulse.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-bounce";
+        } else if (type === 'ready') {
+            statusPulse.className = "w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse";
+        } else if (type === 'error') {
+            statusPulse.className = "w-2.5 h-2.5 rounded-full bg-rose-600";
+        }
+    }
+</script>
+</body>
+</html>
